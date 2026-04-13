@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="tg">
+<head>
+    <meta charset="UTF-8">
+    <title>Журнали Мактабӣ 18х24</title>
+    <style>
+        body { font-family: 'Arial', sans-serif; background: #f0f2f5; margin: 0; padding: 10px; }
+        .container { max-width: 100%; background: white; padding: 15px; border-radius: 10px; box-shadow: 0 0 15px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: #1a73e8; font-size: 18px; margin: 5px 0; }
+        
+        .no-print { display: flex; justify-content: center; gap: 10px; margin-bottom: 10px; }
+        .btn { padding: 8px 18px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; color: white; font-size: 13px; }
+        .btn-print { background: #e67e22; }
+        .btn-calc { background: #27ae60; }
+
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        th, td { border: 1px solid #000; padding: 2px; text-align: center; font-size: 11px; }
+        th { background: #f2f2f2; height: 35px; }
+        
+        .name-col { width: 150px; text-align: left; padding-left: 5px; }
+        .num-col { width: 25px; }
+        .gender-col { width: 35px; }
+        .total-col { width: 45px; font-weight: bold; background: #eee; }
+
+        input { border: none; width: 100%; font-size: 11px; outline: none; background: transparent; }
+        input[type="number"] { text-align: center; -moz-appearance: textfield; }
+        input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+        .stats-area { margin-top: 15px; display: flex; gap: 30px; border-top: 2px solid #34495e; padding-top: 10px; }
+        .stats-table { width: auto; border: 1px solid #000; }
+        .stats-table th { background: #34495e; color: white; }
+        .stats-table td { text-align: left; padding: 4px 10px; border: 1px solid #000; font-weight: bold; }
+        .highlight-avg { font-size: 16px; color: #d35400; }
+
+        @media print {
+            @page { size: landscape; margin: 5mm; }
+            .no-print { display: none !important; }
+            body { padding: 0; background: white; }
+            .container { box-shadow: none; padding: 0; }
+            th { background: #eee !important; -webkit-print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="no-print">
+        <button class="btn btn-calc" onclick="calculate()">📊 Ҳисоб кардани омор</button>
+        <button class="btn btn-print" onclick="window.print()">🖨️ Чоп кардан (Landscape)</button>
+    </div>
+
+    <h2>Журнали баҳогузории синф (18 фан / 24 хонанда)</h2>
+
+    <table id="mainTable">
+        <thead>
+            <tr id="headRow">
+                <th class="num-col">№</th>
+                <th class="name-col">Ному насаб</th>
+                <th class="gender-col">Ҷинс</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+    </table>
+
+    <div class="stats-area">
+        <table class="stats-table">
+            <tr><th colspan="2">Натиҷаи умумии синф</th></tr>
+            <tr><td>Писарон (+):</td><td id="mCount">0</td></tr>
+            <tr><td>Духтарон (-):</td><td id="fCount">0</td></tr>
+            <tr><td>Баҳои миёнаи умумӣ:</td><td id="avgTotal" class="highlight-avg">0</td></tr>
+        </table>
+        
+        <table class="stats-table">
+            <thead>
+                <tr><th colspan="2">Омори баҳоҳо (2-10)</th></tr>
+                <tr><th>Баҳо</th><th>Миқдор</th></tr>
+            </thead>
+            <tbody id="gradeStatsBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const subCount = 18;
+    const stuCount = 24;
+
+    window.onload = function() {
+        const headRow = document.getElementById('headRow');
+        for(let i=1; i<=subCount; i++) {
+            let th = document.createElement('th');
+            th.innerHTML = `<input type="text" placeholder="Фанни ${i}" style="text-align:center; font-weight:bold;">`;
+            headRow.appendChild(th);
+        }
+        let thTotal = document.createElement('th');
+        thTotal.className = "total-col";
+        thTotal.textContent = "Ҷамъ";
+        headRow.appendChild(thTotal);
+
+        const tbody = document.getElementById('tableBody');
+        for(let j=1; j<=stuCount; j++) {
+            let tr = document.createElement('tr');
+            let html = `<td>${j}</td>
+                        <td class="name-col"><input type="text" placeholder="Номи хонанда"></td>
+                        <td><input type="text" placeholder="+/-" style="text-align:center;"></td>`;
+            for(let k=0; k<subCount; k++) {
+                html += `<td><input type="number" class="g-inp" min="2" max="10" oninput="calculate()"></td>`;
+            }
+            html += `<td class="row-total">0</td>`;
+            tr.innerHTML = html;
+            tbody.appendChild(tr);
+        }
+        calculate();
+    }
+
+    function calculate() {
+        let rows = document.querySelectorAll('#tableBody tr');
+        let m = 0, f = 0, totalSum = 0, gradeCount = 0;
+        let stats = {};
+        for(let i=2; i<=10; i++) stats[i] = 0; // Омор аз 2 то 10
+
+        rows.forEach(row => {
+            let gender = row.cells[2].querySelector('input').value;
+            if(gender === '+') m++; else if(gender === '-') f++;
+
+            let inputs = row.querySelectorAll('.g-inp');
+            let studentSum = 0;
+            inputs.forEach(inp => {
+                let v = parseInt(inp.value);
+                if(v >= 2 && v <= 10) {
+                    studentSum += v;
+                    stats[v]++;
+                    totalSum += v;
+                    gradeCount++;
+                }
+            });
+            row.querySelector('.row-total').textContent = studentSum;
+        });
+
+        document.getElementById('mCount').textContent = m;
+        document.getElementById('fCount').textContent = f;
+        document.getElementById('avgTotal').textContent = gradeCount > 0 ? (totalSum/gradeCount).toFixed(2) : 0;
+
+        let statsHtml = "";
+        for(let i=10; i>=2; i--) {
+            statsHtml += `<tr><td>Баҳои ${i}</td><td>${stats[i]} нафар</td></tr>`;
+        }
+        document.getElementById('gradeStatsBody').innerHTML = statsHtml;
+    }
+</script>
+
+</body>
+</html>
